@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бесконечный Боец</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(ellipse at center top, #2b1a3d 0%, #140b1e 60%, #0a0610 100%);
+    color: #e8e0f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    font-size: 26px;
+    letter-spacing: 3px;
+    color: #ffd700;
+    text-shadow: 0 0 12px rgba(255, 215, 0, .5);
+    margin-bottom: 12px;
+  }
+
+  .topbar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .stat-chip {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .gold { color: #ffd700; font-weight: bold; }
+  .level-chip { color: #9fd0ff; font-weight: bold; }
+
+  .arena {
+    width: 100%;
+    max-width: 760px;
+    background: rgba(0,0,0,.25);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 16px;
+    padding: 24px 20px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .arena::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 90px;
+    background: linear-gradient(to top, rgba(80,50,110,.35), transparent);
+    pointer-events: none;
+  }
+
+  .fighters {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    min-height: 240px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .fighter {
+    width: 180px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sprite {
+    font-size: 64px;
+    line-height: 1;
+    transition: transform .12s;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.5));
+  }
+
+  .hero .sprite { transform: scaleX(-1); }
+
+  .hit-flash { animation: hitShake .3s; }
+  @keyframes hitShake {
+    0% { transform: translateX(0); filter: brightness(2) drop-shadow(0 0 8px red); }
+    25% { transform: translateX(-8px); }
+    50% { transform: translateX(6px); filter: brightness(1.5); }
+    75% { transform: translateX(-4px); }
+    100% { transform: translateX(0); filter: none; }
+  }
+
+  .hero-attack { animation: lunge .3s; }
+  .monster-attack { animation: lungeR .3s; }
+  @keyframes lunge { 50% { transform: scaleX(-1) translateX(28px); } }
+  @keyframes lungeR { 50% { transform: translateX(-28px); } }
+
+  .name { font-size: 15px; font-weight: bold; }
+  .hero .name { color: #7ec8ff; }
+  .monster .name { color: #ff8a8a; }
+
+  .hp-bar-wrap {
+    width: 100%;
+    background: rgba(0,0,0,.5);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 8px;
+    height: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hp-bar {
+    height: 100%;
+    border-radius: 7px;
+    transition: width .25s ease;
+  }
+
+  .hero .hp-bar { background: linear-gradient(90deg, #2ecc71, #27ae60); }
+  .monster .hp-bar { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+
+  .hp-text {
+    position: absolute;
+    inset: 0;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  .sub-stat { font-size: 12px; color: #b8aec6; }
+
+  .float-dmg {
+    position: absolute;
+    font-weight: bold;
+    font-size: 20px;
+    pointer-events: none;
+    animation: floatUp 1s forwards;
+    text-shadow: 0 2px 4px #000;
+    z-index: 5;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-50px) scale(1.3); }
+  }
+
+  .next-btn {
+    margin-top: 14px;
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(90deg, #8e44ad, #5b2c8f);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .15s;
+    position: relative;
+    z-index: 1;
+  }
+
+  .next-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-1px); }
+  .next-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  .log {
+    margin-top: 14px;
+    height: 84px;
+    overflow-y: auto;
+    font-size: 12px;
+    color: #a99bbd;
+    background: rgba(0,0,0,.3);
+    border-radius: 10px;
+    padding: 8px 12px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .log div { margin-bottom: 3px; }
+  .log .dmg-out { color: #ffd700; }
+  .log .dmg-in { color: #ff7b7b; }
+  .log .kill { color: #7dff9b; }
+  .log .death { color: #ff5252; font-weight: bold; }
+
+  .shop-title {
+    margin: 20px 0 10px;
+    font-size: 18px;
+    color: #c9b8e8;
+    letter-spacing: 1px;
+  }
+
+  .shop {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 760px;
+    width: 100%;
+  }
+
+  .upgrade-card {
+    flex: 1;
+    min-width: 180px;
+    background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all .15s;
+  }
+
+  .upgrade-card.affordable { border-color: #ffd700aa; box-shadow: 0 0 14px rgba(255,215,0,.15); }
+
+  .upgrade-icon { font-size: 30px; }
+  .upgrade-name { font-weight: bold; font-size: 15px; }
+  .upgrade-value { font-size: 13px; color: #9fd0ff; }
+  .upgrade-cost { font-size: 14px; color: #ffd700; font-weight: bold; }
+
+  .buy-btn {
+    margin-top: 6px;
+    padding: 9px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #1a1206;
+    background: linear-gradient(90deg, #ffd700, #e6b422);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .buy-btn:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
+  .buy-btn:disabled { background: #4a4453; color: #8a8394; cursor: not-allowed; }
+
+  .death-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 3, 8, .82);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .4s;
+  }
+
+  .death-overlay.visible { opacity: 1; }
+  .death-overlay h2 { font-size: 34px; color: #ff5252; text-shadow: 0 0 20px rgba(255, 60, 60, .6); }
+  .death-overlay p { color: #c9b8d8; font-size: 16px; }
+
+  .regen-bar-wrap {
+    width: 300px;
+    max-width: 80%;
+    height: 18px;
+    background: rgba(0,0,0,.5);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  .regen-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2ecc71, #27ae60);
+    transition: width .2s linear;
+  }
+
+  .regen-text { font-size: 16px; color: #c9b8d8; }
+</style>
+</head>
+<body>
+
+<h1>⚔ БЕСКОНЕЧНЫЙ БОЕЦ ⚔</h1>
+
+<div class="topbar">
+  <div class="stat-chip">💰 <span class="gold" id="gold">0</span></div>
+  <div class="stat-chip">🗺 Уровень <span class="level-chip" id="level">1</span></div>
+  <div class="stat-chip">⚔ Атака: <span id="heroAtk">10</span></div>
+  <div class="stat-chip">🛡 Броня: <span id="heroArmor">0</span></div>
+  <div class="stat-chip">🩸 Вампиризм: <span id="heroVamp">0</span>%</div>
+</div>
+
+<div class="arena">
+  <div class="fighters">
+    <div class="fighter hero" id="heroBox">
+      <div class="sprite" id="heroSprite">🦸</div>
+      <div class="name">Герой</div>
+      <div class="hp-bar-wrap">
+        <div class="hp-bar" id="heroHpBar" style="width:100%"></div>
+        <div class="hp-text" id="heroHpText">100 / 100</div>
+      </div>
+      <div class="sub-stat">♥ <span id="heroHpMax">100</span> · 🛡 <span id="heroArmor2">0</span> · 🩸 <span id="heroVamp2">0</span>%</div>
+    </div>
+
+    <div class="fighter monster" id="monsterBox">
+      <div class="sprite" id="monsterSprite">👹</div>
+      <div class="name" id="monsterName">Слизень</div>
+      <div class="hp-bar-wrap">
+        <div class="hp-bar" id="monsterHpBar" style="width:100%"></div>
+        <div class="hp-text" id="monsterHpText">50 / 50</div>
+      </div>
+      <div class="sub-stat">♥ <span id="monsterHpMax">50</span> · ⚔ <span id="monsterAtk">8</span> · 💰 <span id="monsterReward">10</span></div>
+    </div>
+  </div>
+
+  <button class="next-btn" id="nextBtn">▶ Следующий уровень</button>
+
+  <div class="log" id="log"></div>
+</div>
+
+<div class="shop-title">🛒 Лавка улучшений</div>
+
+<div class="shop">
+  <div class="upgrade-card" id="cardAtk">
+    <div class="upgrade-icon">⚔</div>
+    <div class="upgrade-name">Атака</div>
+    <div class="upgrade-value">Урон: <span id="atkVal">10</span></div>
+    <div class="upgrade-cost">💰 <span id="atkCost">25</span></div>
+    <button class="buy-btn" id="buyAtk">Купить +2</button>
+  </div>
+
+  <div class="upgrade-card" id="cardHp">
+    <div class="upgrade-icon">❤️</div>
+    <div class="upgrade-name">Жизнь</div>
+    <div class="upgrade-value">Макс. HP: <span id="hpVal">100</span></div>
+    <div class="upgrade-cost">💰 <span id="hpCost">20</span></div>
+    <button class="buy-btn" id="buyHp">Купить +20</button>
+  </div>
+
+  <div class="upgrade-card" id="cardArmor">
+    <div class="upgrade-icon">🛡</div>
+    <div class="upgrade-name">Броня</div>
+    <div class="upgrade-value">Снижение урона: <span id="armorVal">0</span>%</div>
+    <div class="upgrade-cost">💰 <span id="armorCost">40</span></div>
+    <button class="buy-btn" id="buyArmor">Купить +2</button>
+  </div>
+
+  <div class="upgrade-card" id="cardVamp">
+    <div class="upgrade-icon">🩸</div>
+    <div class="upgrade-name">Вампиризм</div>
+    <div class="upgrade-value">Лечение: <span id="vampVal">0</span>% от урона</div>
+    <div class="upgrade-cost">💰 <span id="vampCost">50</span></div>
+    <button class="buy-btn" id="buyVamp">Купить +2%</button>
+  </div>
+</div>
+
+<div class="death-overlay" id="deathOverlay">
+  <h2>☠ ВЫ ПАЛИ</h2>
+  <p>Герой восстанавливает силы, монстр терпеливо ждёт...</p>
+  <div class="regen-bar-wrap"><div class="regen-bar" id="regenBar"></div></div>
+  <div class="regen-text" id="regenText">30 с</div>
+</div>
+
+<script>
+const state = {
+  gold: 0,
+  level: 1,
+  hero: { hp: 100, maxHp: 100, atk: 10, armor: 0, vamp: 0 },
+  monster: { name: '', hp: 0, maxHp: 0, atk: 0, reward: 0 },
+  heroAtkCd: 1000,
+  monsterAtkCd: 1500,
+  atkCost: 25,
+  hpCost: 20,
+  armorCost: 40,
+  vampCost: 50,
+  dead: false,
+  monsterAlive: true,
+  regenTotal: 30,
+  regenLeft: 30
+};
+
+const MONSTERS = [
+  { name: 'Слизень',    icon: '🐛' },
+  { name: 'Гоблин',     icon: '👺' },
+  { name: 'Волк',       icon: '🐺' },
+  { name: 'Скелет',     icon: '💀' },
+  { name: 'Зомби',      icon: '🧟' },
+  { name: 'Орк',        icon: '👹' },
+  { name: 'Гарпия',     icon: '🦅' },
+  { name: 'Тролль',     icon: '🧌' },
+  { name: 'Дракон',     icon: '🐉' },
+  { name: 'Демон',      icon: '😈' },
+  { name: 'Личь',       icon: '🧙' },
+  { name: 'Гидра',      icon: '🐍' },
+  { name: 'Минотавр',   icon: '🐂' },
+  { name: 'Кракен',     icon: '🦑' },
+  { name: 'Древний бог',icon: '👁' }
+];
+
+const el = id => document.getElementById(id);
+
+function monsterForLevel(lvl) {
+  const m = MONSTERS[(lvl - 1) % MONSTERS.length];
+  const cycle = Math.floor((lvl - 1) / MONSTERS.length);
+  const mult = Math.pow(1.38, lvl - 1);
+  return {
+    name: m.name + (cycle > 0 ? ' +' + cycle : ''),
+    icon: m.icon,
+    hp: Math.round(50 * mult),
+    atk: Math.round(8 * Math.pow(1.22, lvl - 1)),
+    reward: Math.round(10 * Math.pow(1.28, lvl - 1))
+  };
+}
+
+function spawnMonster() {
+  const m = monsterForLevel(state.level);
+  state.monster = { name: m.name, icon: m.icon, hp: m.hp, maxHp: m.hp, atk: m.atk, reward: m.reward };
+  state.monsterAlive = true;
+  el('monsterSprite').textContent = m.icon;
+  el('monsterName').textContent = m.name;
+  updateUI();
+}
+
+function armorReduction() {
+  return 100 / (100 + state.hero.armor);
+}
+
+function heroDamage() {
+  const min = Math.floor(state.hero.atk * 0.8);
+  return min + Math.floor(Math.random() * (state.hero.atk - min + 1));
+}
+
+function log(text, cls) {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.innerHTML = text;
+  const box = el('log');
+  box.prepend(line);
+  while (box.children.length > 30) box.removeChild(box.lastChild);
+}
+
+function floatText(targetId, text, color) {
+  const target = el(targetId);
+  const rect = target.getBoundingClientRect();
+  const arenaRect = el('heroBox').parentElement.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'float-dmg';
+  f.style.color = color;
+  f.textContent = text;
+  f.style.left = (rect.left - arenaRect.left + rect.width / 2 - 10 + (Math.random() * 30 - 15)) + 'px';
+  f.style.top = (rect.top - arenaRect.top + 20) + 'px';
+  el('heroBox').parentElement.appendChild(f);
+  setTimeout(() => f.remove(), 1000);
+}
+
+function hitSprite(id, cls) {
+  const s = el(id);
+  s.classList.remove(cls);
+  void s.offsetWidth;
+  s.classList.add(cls);
+}
+
+function heroAttack() {
+  if (state.dead || !state.monsterAlive) return;
+  const dmg = heroDamage();
+  state.monster.hp -= dmg;
+  if (state.hero.vamp > 0 && state.hero.hp < state.hero.maxHp) {
+    const heal = Math.round(dmg * state.hero.vamp / 100);
+    if (heal > 0) {
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + heal);
+      floatText('heroBox', '+' + heal, '#7dff9b');
+    }
+  }
+  hitSprite('monsterSprite', 'hit-flash');
+  hitSprite('heroSprite', 'hero-attack');
+  floatText('monsterBox', '-' + dmg, '#ffd700');
+  log(`⚔ Вы нанесли <b>${dmg}</b> урона`, 'dmg-out');
+  if (state.monster.hp <= 0) killMonster();
+  updateUI();
+}
+
+function monsterAttack() {
+  if (state.dead || !state.monsterAlive) return;
+  const raw = state.monster.atk;
+  const dmg = Math.max(1, Math.round(raw * armorReduction()));
+  state.hero.hp -= dmg;
+  hitSprite('heroSprite', 'hit-flash');
+  hitSprite('monsterSprite', 'monster-attack');
+  floatText('heroBox', '-' + dmg, '#ff5252');
+  log(`👹 ${state.monster.name} нанёс <b>${dmg}</b> урона`, 'dmg-in');
+  if (state.hero.hp <= 0) die();
+  updateUI();
+}
+
+function killMonster() {
+  const reward = state.monster.reward;
+  state.gold += reward;
+  floatText('monsterBox', '+' + reward + ' 💰', '#ffd700');
+  log(`🏆 ${state.monster.name} повержен! +${reward} золота`, 'kill');
+  spawnMonster();
+}
+
+function die() {
+  state.dead = true;
+  state.hero.hp = 0;
+  log('☠ Вы пали. Регенерация 30 с...', 'death');
+  state.regenLeft = state.regenTotal;
+  el('regenBar').style.width = '0%';
+  el('regenText').textContent = state.regenLeft + ' с';
+  el('deathOverlay').classList.add('visible');
+  updateUI();
+}
+
+function regenTick() {
+  if (!state.dead) return;
+  state.regenLeft--;
+  const restored = state.regenTotal - state.regenLeft;
+  el('regenBar').style.width = (restored / state.regenTotal * 100) + '%';
+  el('regenText').textContent = state.regenLeft + ' с';
+  state.hero.hp = Math.min(state.hero.maxHp, Math.ceil(state.hero.maxHp * restored / state.regenTotal));
+  updateUI();
+  if (state.regenLeft <= 0) {
+    state.dead = false;
+    state.hero.hp = state.hero.maxHp;
+    el('deathOverlay').classList.remove('visible');
+    log('✨ Герой полностью восстановил силы!', 'kill');
+    updateUI();
+  }
+}
+
+function nextLevel() {
+  state.level++;
+  spawnMonster();
+  state.hero.hp = state.hero.maxHp;
+  log(`➡ Уровень ${state.level}: ${state.monster.name}!`, 'kill');
+  updateUI();
+}
+
+function buy(type) {
+  const costs = { atk: state.atkCost, hp: state.hpCost, armor: state.armorCost, vamp: state.vampCost };
+  const cost = costs[type];
+  if (state.gold < cost) return;
+  state.gold -= cost;
+  if (type === 'atk') { state.hero.atk += 2; state.atkCost = Math.round(state.atkCost * 1.5); }
+  if (type === 'hp') { state.hero.maxHp += 20; state.hero.hp = state.hero.maxHp; state.hpCost = Math.round(state.hpCost * 1.1); }
+  if (type === 'armor') { state.hero.armor += 2; state.armorCost = Math.round(state.armorCost * 1.6); }
+  if (type === 'vamp') { state.hero.vamp += 2; state.vampCost = Math.round(state.vampCost * 1.7); }
+  updateUI();
+}
+
+function updateUI() {
+  el('gold').textContent = state.gold;
+  el('level').textContent = state.level;
+
+  el('heroAtk').textContent = state.hero.atk;
+  el('heroArmor').textContent = state.hero.armor;
+  el('heroVamp').textContent = state.hero.vamp;
+  el('heroArmor2').textContent = state.hero.armor;
+  el('heroVamp2').textContent = state.hero.vamp;
+  el('heroHpMax').textContent = state.hero.maxHp;
+  el('atkVal').textContent = state.hero.atk;
+  el('hpVal').textContent = state.hero.maxHp;
+  el('armorVal').textContent = Math.round((1 - armorReduction()) * 100);
+  el('vampVal').textContent = state.hero.vamp;
+
+  el('heroHpBar').style.width = Math.max(0, (state.hero.hp / state.hero.maxHp) * 100) + '%';
+  el('heroHpText').textContent = Math.max(0, Math.ceil(state.hero.hp)) + ' / ' + state.hero.maxHp;
+
+  el('monsterHpMax').textContent = state.monster.maxHp;
+  el('monsterAtk').textContent = state.monster.atk;
+  el('monsterReward').textContent = state.monster.reward;
+  el('monsterHpBar').style.width = Math.max(0, (state.monster.hp / state.monster.maxHp) * 100) + '%';
+  el('monsterHpText').textContent = Math.max(0, Math.ceil(state.monster.hp)) + ' / ' + state.monster.maxHp;
+
+  el('atkCost').textContent = state.atkCost;
+  el('hpCost').textContent = state.hpCost;
+  el('armorCost').textContent = state.armorCost;
+  el('vampCost').textContent = state.vampCost;
+
+  el('buyAtk').disabled = state.gold < state.atkCost;
+  el('buyHp').disabled = state.gold < state.hpCost;
+  el('buyArmor').disabled = state.gold < state.armorCost;
+  el('buyVamp').disabled = state.gold < state.vampCost;
+  el('cardAtk').classList.toggle('affordable', state.gold >= state.atkCost);
+  el('cardHp').classList.toggle('affordable', state.gold >= state.hpCost);
+  el('cardArmor').classList.toggle('affordable', state.gold >= state.armorCost);
+  el('cardVamp').classList.toggle('affordable', state.gold >= state.vampCost);
+}
+
+el('buyAtk').onclick = () => buy('atk');
+el('buyHp').onclick = () => buy('hp');
+el('buyArmor').onclick = () => buy('armor');
+el('buyVamp').onclick = () => buy('vamp');
+el('nextBtn').onclick = nextLevel;
+
+spawnMonster();
+log('Бой начался! Герой и монстр атакуют автоматически.', 'kill');
+
+setInterval(heroAttack, state.heroAtkCd);
+setInterval(monsterAttack, state.monsterAtkCd);
+setInterval(regenTick, 1000);
+</script>
+
+</body>
+</html>
