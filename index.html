@@ -163,7 +163,7 @@
 
   .next-btn {
     margin-top: 14px;
-    width: 100%;
+    flex: 1;
     padding: 12px;
     font-size: 16px;
     font-weight: bold;
@@ -176,6 +176,23 @@
     position: relative;
     z-index: 1;
   }
+
+  .level-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .level-btns .next-btn { margin-top: 0; }
+
+  .next-btn.back {
+    flex: 0 0 30%;
+    background: linear-gradient(90deg, #34495e, #22313f);
+  }
+
+  .next-btn.back:disabled { opacity: .35; cursor: not-allowed; }
 
   .next-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-1px); }
   .next-btn:disabled { opacity: .35; cursor: not-allowed; }
@@ -195,6 +212,7 @@
 
   .log div { margin-bottom: 3px; }
   .log .dmg-out { color: #ffd700; }
+  .log .crit { color: #ff9f43; font-weight: bold; }
   .log .dmg-in { color: #ff7b7b; }
   .log .kill { color: #7dff9b; }
   .log .death { color: #ff5252; font-weight: bold; }
@@ -300,7 +318,9 @@
   <div class="stat-chip">🗺 Уровень <span class="level-chip" id="level">1</span></div>
   <div class="stat-chip">⚔ Атака: <span id="heroAtk">10</span></div>
   <div class="stat-chip">🛡 Броня: <span id="heroArmor">0</span></div>
-  <div class="stat-chip">🩸 Вампиризм: <span id="heroVamp">0</span>%</div>
+  <div class="stat-chip">🩸 Вампиризм: <span id="heroVamp">0</span>-<span id="heroVamp3">1</span></div>
+  <div class="stat-chip">🎯 Крит: <span id="heroCrit">0</span>% ×<span id="heroCritPow">1.50</span></div>
+  <div class="stat-chip">🪙 x2 монеты: <span id="heroCoins">0</span>%</div>
 </div>
 
 <div class="arena">
@@ -312,7 +332,7 @@
         <div class="hp-bar" id="heroHpBar" style="width:100%"></div>
         <div class="hp-text" id="heroHpText">100 / 100</div>
       </div>
-      <div class="sub-stat">♥ <span id="heroHpMax">100</span> · 🛡 <span id="heroArmor2">0</span> · 🩸 <span id="heroVamp2">0</span>%</div>
+      <div class="sub-stat">♥ <span id="heroHpMax">100</span> · 🛡 <span id="heroArmor2">0</span> · 🩸 <span id="heroVamp2">0</span>-<span id="heroVamp4">1</span></div>
     </div>
 
     <div class="fighter monster" id="monsterBox">
@@ -326,7 +346,10 @@
     </div>
   </div>
 
-  <button class="next-btn" id="nextBtn">▶ Следующий уровень</button>
+  <div class="level-btns">
+    <button class="next-btn back" id="backBtn">◀ Назад</button>
+    <button class="next-btn" id="nextBtn">▶ Следующий уровень</button>
+  </div>
 
   <div class="log" id="log"></div>
 </div>
@@ -342,6 +365,14 @@
     <button class="buy-btn" id="buyAtk">Купить +2</button>
   </div>
 
+  <div class="upgrade-card" id="cardCoins">
+    <div class="upgrade-icon">🪙</div>
+    <div class="upgrade-name">Двойные монеты</div>
+    <div class="upgrade-value">Шанс: <span id="coinsVal">0</span>%</div>
+    <div class="upgrade-cost">💰 <span id="coinsCost">30</span></div>
+    <button class="buy-btn" id="buyCoins">Купить +5%</button>
+  </div>
+
   <div class="upgrade-card" id="cardHp">
     <div class="upgrade-icon">❤️</div>
     <div class="upgrade-name">Жизнь</div>
@@ -353,17 +384,33 @@
   <div class="upgrade-card" id="cardArmor">
     <div class="upgrade-icon">🛡</div>
     <div class="upgrade-name">Броня</div>
-    <div class="upgrade-value">Снижение урона: <span id="armorVal">0</span>%</div>
+    <div class="upgrade-value">Урон монстра: <span id="armorVal">8</span> → <span id="armorAfter">7</span></div>
     <div class="upgrade-cost">💰 <span id="armorCost">40</span></div>
-    <button class="buy-btn" id="buyArmor">Купить +2</button>
+    <button class="buy-btn" id="buyArmor">Купить −1 урон</button>
   </div>
 
   <div class="upgrade-card" id="cardVamp">
     <div class="upgrade-icon">🩸</div>
     <div class="upgrade-name">Вампиризм</div>
-    <div class="upgrade-value">Лечение: <span id="vampVal">0</span>% от урона</div>
+    <div class="upgrade-value">Лечение за удар: <span id="vampVal">0</span>-<span id="vampVal2">0</span></div>
     <div class="upgrade-cost">💰 <span id="vampCost">50</span></div>
-    <button class="buy-btn" id="buyVamp">Купить +2%</button>
+    <button class="buy-btn" id="buyVamp">Купить +1</button>
+  </div>
+
+  <div class="upgrade-card" id="cardCrit">
+    <div class="upgrade-icon">🎯</div>
+    <div class="upgrade-name">Шанс крита</div>
+    <div class="upgrade-value">Шанс: <span id="critVal">0</span>%</div>
+    <div class="upgrade-cost">💰 <span id="critCost">60</span></div>
+    <button class="buy-btn" id="buyCrit">Купить +2%</button>
+  </div>
+
+  <div class="upgrade-card" id="cardCritPow">
+    <div class="upgrade-icon">💥</div>
+    <div class="upgrade-name">Сила крита</div>
+    <div class="upgrade-value">Урон: ×<span id="critPowVal">1.50</span></div>
+    <div class="upgrade-cost">💰 <span id="critPowCost">45</span></div>
+    <button class="buy-btn" id="buyCritPow">Купить +1%</button>
   </div>
 </div>
 
@@ -378,14 +425,17 @@
 const state = {
   gold: 0,
   level: 1,
-  hero: { hp: 100, maxHp: 100, atk: 10, armor: 0, vamp: 0 },
+  hero: { hp: 100, maxHp: 100, atk: 10, armor: 0, vamp: 0, critChance: 0, critPower: 50, coinsChance: 0 },
   monster: { name: '', hp: 0, maxHp: 0, atk: 0, reward: 0 },
   heroAtkCd: 1000,
   monsterAtkCd: 1500,
   atkCost: 25,
+  coinsCost: 30,
   hpCost: 20,
   armorCost: 40,
   vampCost: 50,
+  critCost: 60,
+  critPowCost: 45,
   dead: false,
   monsterAlive: true,
   regenTotal: 30,
@@ -421,7 +471,7 @@ function monsterForLevel(lvl) {
     icon: m.icon,
     hp: Math.round(50 * mult),
     atk: Math.round(8 * Math.pow(1.22, lvl - 1)),
-    reward: Math.round(10 * Math.pow(1.28, lvl - 1))
+    reward: Math.round(10 * Math.pow(1.35, lvl - 1))
   };
 }
 
@@ -432,10 +482,6 @@ function spawnMonster() {
   el('monsterSprite').textContent = m.icon;
   el('monsterName').textContent = m.name;
   updateUI();
-}
-
-function armorReduction() {
-  return 100 / (100 + state.hero.armor);
 }
 
 function heroDamage() {
@@ -475,27 +521,30 @@ function hitSprite(id, cls) {
 
 function heroAttack() {
   if (state.dead || !state.monsterAlive) return;
-  const dmg = heroDamage();
+  const isCrit = Math.random() * 100 < state.hero.critChance;
+  let dmg = heroDamage();
+  if (isCrit) dmg = Math.round(dmg * (1 + state.hero.critPower / 100));
   state.monster.hp -= dmg;
   if (state.hero.vamp > 0 && state.hero.hp < state.hero.maxHp) {
-    const heal = Math.round(dmg * state.hero.vamp / 100);
-    if (heal > 0) {
-      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + heal);
-      floatText('heroBox', '+' + heal, '#7dff9b');
-    }
+    const heal = state.hero.vamp + Math.floor(Math.random() * 2);
+    state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + heal);
+    floatText('heroBox', '+' + heal, '#7dff9b');
   }
   hitSprite('monsterSprite', 'hit-flash');
   hitSprite('heroSprite', 'hero-attack');
-  floatText('monsterBox', '-' + dmg, '#ffd700');
-  log(`⚔ Вы нанесли <b>${dmg}</b> урона`, 'dmg-out');
+  floatText('monsterBox', (isCrit ? '💥 ' : '') + '-' + dmg, isCrit ? '#ff9f43' : '#ffd700');
+  if (isCrit) {
+    log(`💥 КРИТ! Вы нанесли <b>${dmg}</b> урона`, 'crit');
+  } else {
+    log(`⚔ Вы нанесли <b>${dmg}</b> урона`, 'dmg-out');
+  }
   if (state.monster.hp <= 0) killMonster();
   updateUI();
 }
 
 function monsterAttack() {
   if (state.dead || !state.monsterAlive) return;
-  const raw = state.monster.atk;
-  const dmg = Math.max(1, Math.round(raw * armorReduction()));
+  const dmg = Math.max(1, state.monster.atk - state.hero.armor);
   state.hero.hp -= dmg;
   hitSprite('heroSprite', 'hit-flash');
   hitSprite('monsterSprite', 'monster-attack');
@@ -506,10 +555,15 @@ function monsterAttack() {
 }
 
 function killMonster() {
-  const reward = state.monster.reward;
+  let reward = state.monster.reward;
+  const isDouble = Math.random() * 100 < state.hero.coinsChance;
+  if (isDouble) {
+    reward *= 2;
+    floatText('monsterBox', '🪙 x2!', '#ffd700');
+  }
   state.gold += reward;
   floatText('monsterBox', '+' + reward + ' 💰', '#ffd700');
-  log(`🏆 ${state.monster.name} повержен! +${reward} золота`, 'kill');
+  log(`🏆 ${state.monster.name} повержен! +${reward} золота${isDouble ? ' (двойные!)' : ''}`, 'kill');
   spawnMonster();
 }
 
@@ -549,15 +603,27 @@ function nextLevel() {
   updateUI();
 }
 
+function prevLevel() {
+  if (state.level <= 1) return;
+  state.level--;
+  spawnMonster();
+  state.hero.hp = state.hero.maxHp;
+  log(`◀ Отступаем на уровень ${state.level}: ${state.monster.name}`, 'kill');
+  updateUI();
+}
+
 function buy(type) {
-  const costs = { atk: state.atkCost, hp: state.hpCost, armor: state.armorCost, vamp: state.vampCost };
+  const costs = { atk: state.atkCost, coins: state.coinsCost, hp: state.hpCost, armor: state.armorCost, vamp: state.vampCost, crit: state.critCost, critPow: state.critPowCost };
   const cost = costs[type];
   if (state.gold < cost) return;
   state.gold -= cost;
   if (type === 'atk') { state.hero.atk += 2; state.atkCost = Math.round(state.atkCost * 1.5); }
+  if (type === 'coins') { state.hero.coinsChance += 5; state.coinsCost = Math.round(state.coinsCost * 1.8); }
   if (type === 'hp') { state.hero.maxHp += 20; state.hero.hp = state.hero.maxHp; state.hpCost = Math.round(state.hpCost * 1.1); }
-  if (type === 'armor') { state.hero.armor += 2; state.armorCost = Math.round(state.armorCost * 1.6); }
-  if (type === 'vamp') { state.hero.vamp += 2; state.vampCost = Math.round(state.vampCost * 1.7); }
+  if (type === 'armor') { state.hero.armor += 1; state.armorCost = Math.round(state.armorCost * 1.7); }
+  if (type === 'vamp') { state.hero.vamp += 1; state.vampCost = Math.round(state.vampCost * 1.7); }
+  if (type === 'crit') { state.hero.critChance += 2; state.critCost = Math.round(state.critCost * 1.6); }
+  if (type === 'critPow') { state.hero.critPower += 1; state.critPowCost = Math.round(state.critPowCost * 1.5); }
   updateUI();
 }
 
@@ -566,15 +632,23 @@ function updateUI() {
   el('level').textContent = state.level;
 
   el('heroAtk').textContent = state.hero.atk;
-  el('heroArmor').textContent = state.hero.armor;
   el('heroVamp').textContent = state.hero.vamp;
-  el('heroArmor2').textContent = state.hero.armor;
   el('heroVamp2').textContent = state.hero.vamp;
+  el('heroVamp3').textContent = state.hero.vamp + 1;
+  el('heroVamp4').textContent = state.hero.vamp + 1;
+  el('heroCrit').textContent = state.hero.critChance;
+  el('heroCritPow').textContent = (1 + state.hero.critPower / 100).toFixed(2);
+  el('heroCoins').textContent = state.hero.coinsChance;
   el('heroHpMax').textContent = state.hero.maxHp;
   el('atkVal').textContent = state.hero.atk;
   el('hpVal').textContent = state.hero.maxHp;
-  el('armorVal').textContent = Math.round((1 - armorReduction()) * 100);
+  el('armorVal').textContent = state.monster.atk;
+  el('armorAfter').textContent = Math.max(1, state.monster.atk - state.hero.armor - 1);
   el('vampVal').textContent = state.hero.vamp;
+  el('vampVal2').textContent = state.hero.vamp + 1;
+  el('critVal').textContent = state.hero.critChance;
+  el('critPowVal').textContent = (1 + state.hero.critPower / 100).toFixed(2);
+  el('coinsVal').textContent = state.hero.coinsChance;
 
   el('heroHpBar').style.width = Math.max(0, (state.hero.hp / state.hero.maxHp) * 100) + '%';
   el('heroHpText').textContent = Math.max(0, Math.ceil(state.hero.hp)) + ' / ' + state.hero.maxHp;
@@ -589,22 +663,36 @@ function updateUI() {
   el('hpCost').textContent = state.hpCost;
   el('armorCost').textContent = state.armorCost;
   el('vampCost').textContent = state.vampCost;
+  el('critCost').textContent = state.critCost;
+  el('critPowCost').textContent = state.critPowCost;
+  el('coinsCost').textContent = state.coinsCost;
 
   el('buyAtk').disabled = state.gold < state.atkCost;
   el('buyHp').disabled = state.gold < state.hpCost;
   el('buyArmor').disabled = state.gold < state.armorCost;
   el('buyVamp').disabled = state.gold < state.vampCost;
+  el('buyCrit').disabled = state.gold < state.critCost;
+  el('buyCritPow').disabled = state.gold < state.critPowCost;
+  el('buyCoins').disabled = state.gold < state.coinsCost;
   el('cardAtk').classList.toggle('affordable', state.gold >= state.atkCost);
   el('cardHp').classList.toggle('affordable', state.gold >= state.hpCost);
   el('cardArmor').classList.toggle('affordable', state.gold >= state.armorCost);
   el('cardVamp').classList.toggle('affordable', state.gold >= state.vampCost);
+  el('cardCrit').classList.toggle('affordable', state.gold >= state.critCost);
+  el('cardCritPow').classList.toggle('affordable', state.gold >= state.critPowCost);
+  el('cardCoins').classList.toggle('affordable', state.gold >= state.coinsCost);
+  el('backBtn').disabled = state.level <= 1;
 }
 
 el('buyAtk').onclick = () => buy('atk');
+el('buyCoins').onclick = () => buy('coins');
 el('buyHp').onclick = () => buy('hp');
 el('buyArmor').onclick = () => buy('armor');
 el('buyVamp').onclick = () => buy('vamp');
+el('buyCrit').onclick = () => buy('crit');
+el('buyCritPow').onclick = () => buy('critPow');
 el('nextBtn').onclick = nextLevel;
+el('backBtn').onclick = prevLevel;
 
 spawnMonster();
 log('Бой начался! Герой и монстр атакуют автоматически.', 'kill');
